@@ -14,7 +14,7 @@ Next:let the agent answer customers in Spanish, not only in English. Make a rebo
 
 Still broken: The agent hasn´t yet the capability to rebook.
 
-Lever: <cost | speed | intelligence> All of them, with the intelligence we want a faster agent to save costs.
+Lever: cost 
 
 ## Priya asked
 

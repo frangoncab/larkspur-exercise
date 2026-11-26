@@ -180,9 +180,20 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ‚úèÔ∏
         {"role": "user", "content": f"PNR {pnr}, last name {last_name}. {message}"},
     ]
 
+    # Cache: tools -> system -> messages is one prefix. The stable system text
+    # carries a breakpoint (caches tools + system across runs); the timestamp is
+    # computed once per run and sits AFTER that breakpoint, so it can't bust it.
+    # Top-level cache_control then caches the growing message history turn to turn.
+    system = [
+        {"type": "text", "text": SYSTEM_PROMPT + TONE_ADDENDUM,
+         "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": runtime_preamble()},
+    ]
+
     response = client.messages.create(
-        model=MODEL, max_tokens=4096, system=runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
+        model=MODEL, max_tokens=4096, system=system,
         thinking={"type": "adaptive"}, tools=tools, messages=messages,
+        cache_control={"type": "ephemeral"},
     )
 
     answer = ""
@@ -192,8 +203,9 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ‚úèÔ∏
         messages.append({"role": "user", "content": tool_results(response)})
      
         response = client.messages.create(
-            model=MODEL, max_tokens=4096, system=runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
+            model=MODEL, max_tokens=4096, system=system,
             thinking={"type": "adaptive"}, tools=tools, messages=messages,
+            cache_control={"type": "ephemeral"},
         )
         turns += 1
         answer = text_of(response)
